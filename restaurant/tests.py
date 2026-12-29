@@ -1,0 +1,58 @@
+from decimal import Decimal
+from django.contrib.auth.models import User
+from rest_framework.test import APITestCase
+from rest_framework import status
+from .models import Category, MenuItem, Table, Order, OrderItem
+
+
+class RestaurantAPITests(APITestCase):
+    def setUp(self):
+        self.user = User.objects.create_user('waiter', password='pass123')
+        self.client.force_authenticate(user=self.user)
+
+        category = Category.objects.create(name='Starters')
+        self.item = MenuItem.objects.create(
+            category=category, name='Soup', price=Decimal('100.00'))
+        self.table = Table.objects.create(number=1)
+        self.order = Order.objects.create(table=self.table)
+        OrderItem.objects.create(
+            order=self.order, menu_item=self.item,
+            quantity=2, price=self.item.price)
+
+    def test_bill_is_calculated_correctly(self):
+        url = f'/api/orders/{self.order.id}/generate-bill/'
+        response = self.client.post(
+            url, {'discount_percent': 10, 'payment_method': 'cash'})
+        self.assertEqual(response.status_code, status.HTTP_201_CREATED)
+        self.assertEqual(response.data['subtotal'], '200.00')
+        self.assertEqual(response.data['discount'], '20.00')
+        self.assertEqual(response.data['tax'], '9.00')
+        self.assertEqual(response.data['total'], '189.00')
+        self.order.refresh_from_db()
+        self.assertEqual(self.order.status, 'paid')
+
+    def test_cannot_bill_twice(self):
+        url = f'/api/orders/{self.order.id}/generate-bill/'
+        self.client.post(url, {'discount_percent': 0})
+        response = self.client.post(url, {'discount_percent': 0})
+        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+
+    def test_order_price_comes_from_menu_not_client(self):
+        response = self.client.post('/api/orders/', {
+            'table': self.table.id,
+            'items': [{'menu_item': self.item.id, 'quantity': 1,
+                       'price': '1.00'}],
+        }, format='json')
+        self.assertEqual(response.status_code, status.HTTP_201_CREATED)
+        self.assertEqual(response.data['items'][0]['price'], '100.00')
+
+    def test_waiter_cannot_create_menu_item(self):
+        response = self.client.post('/api/menu-items/', {
+            'category': self.item.category_id,
+            'name': 'Pizza', 'price': '300.00'})
+        self.assertEqual(response.status_code, status.HTTP_403_FORBIDDEN)
+
+    def test_anonymous_user_is_rejected(self):
+        self.client.force_authenticate(user=None)
+        response = self.client.get('/api/orders/')
+        self.assertIn(response.status_code, (401, 403))

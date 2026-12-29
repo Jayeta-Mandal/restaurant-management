@@ -1,0 +1,30 @@
+{% extends 'base.html' %}
+
+{% block title %}Menu{% endblock %}
+
+{% block content %}
+<h1 class="mb-4">Our Menu</h1>
+
+{% for category in categories %}
+    <h2 class="h4 mt-4">{{ category.name }}</h2>
+    <div class="row">
+        {% for item in category.items.all %}
+            <div class="col-md-4 mb-3">
+                <div class="card h-100">
+                    <div class="card-body">
+                        <h5 class="card-title">{{ item.name }}</h5>
+                        <p class="card-text fw-bold">₹{{ item.price }}</p>
+                        {% if item.is_available %}
+                            <span class="badge bg-success">Available</span>
+                        {% else %}
+                            <span class="badge bg-secondary">Unavailable</span>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        {% endfor %}
+    </div>
+{% empty %}
+    <p class="text-muted">The menu is empty.</p>
+{% endfor %}
+{% endblock %}

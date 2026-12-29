@@ -1,0 +1,32 @@
+{% extends 'base.html' %}
+
+{% block title %}Tables{% endblock %}
+
+{% block content %}
+<h1 class="mb-4">Tables</h1>
+
+<div class="row">
+    {% for table in tables %}
+        <div class="col-6 col-md-3 mb-3">
+            <div class="card text-center h-100 {% if table.open_order %}border-danger{% else %}border-success{% endif %}">
+                <div class="card-body">
+                    <h5 class="card-title">Table {{ table.number }}</h5>
+                    <p class="text-muted mb-2">Seats {{ table.capacity }}</p>
+                    {% if table.open_order %}
+                        <span class="badge bg-danger">Occupied</span>
+                        <p class="small mt-2 mb-1">Order #{{ table.open_order.id }}</p>
+                        <a href="{% url 'order_detail' table.open_order.id %}" class="btn btn-sm btn-outline-dark">View order</a>
+                    {% else %}
+                        <span class="badge bg-success">Free</span>
+                        <div class="mt-2">
+                            <a href="{% url 'new_order' table.id %}" class="btn btn-sm btn-dark">New order</a>
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    {% empty %}
+        <p class="text-muted">No tables yet. Add some in the admin panel.</p>
+    {% endfor %}
+</div>
+{% endblock %}

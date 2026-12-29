@@ -1,0 +1,33 @@
+{% extends 'base.html' %}
+
+{% block title %}New Order{% endblock %}
+
+{% block content %}
+<h1 class="mb-1">New order</h1>
+<p class="text-muted">Table {{ table.number }}</p>
+
+<form method="post">
+    {% csrf_token %}
+    {% regroup items by category as groups %}
+    {% for group in groups %}
+        <h2 class="h5 mt-4">{{ group.grouper.name }}</h2>
+        <div class="list-group mb-3">
+            {% for item in group.list %}
+                <div class="list-group-item d-flex justify-content-between align-items-center">
+                    <div>
+                        {{ item.name }}
+                        <span class="text-muted">₹{{ item.price }}</span>
+                    </div>
+                    <input type="number" name="qty_{{ item.id }}" value="0"
+                           min="0" max="50" class="form-control" style="width: 90px;">
+                </div>
+            {% endfor %}
+        </div>
+    {% empty %}
+        <p class="text-muted">No available menu items.</p>
+    {% endfor %}
+
+    <button type="submit" class="btn btn-dark">Place order</button>
+    <a href="{% url 'table_list' %}" class="btn btn-outline-secondary">Cancel</a>
+</form>
+{% endblock %}

@@ -1,0 +1,67 @@
+{% extends 'base.html' %}
+
+{% block title %}Bill #{{ bill.id }}{% endblock %}
+
+{% block content %}
+<div class="d-print-none text-center mb-3">
+    <button type="button" onclick="window.print()" class="btn btn-dark">Print</button>
+    <a href="{% url 'order_detail' bill.order.id %}" class="btn btn-outline-secondary">Back</a>
+</div>
+
+<div class="card mx-auto" style="max-width: 480px;">
+    <div class="card-body">
+        <h1 class="h4 text-center mb-1">{{ RESTAURANT_NAME }}</h1>
+        <p class="text-center text-muted small mb-3">Tax invoice</p>
+
+        <div class="d-flex justify-content-between small">
+            <span>Bill #{{ bill.id }}</span>
+            <span>{{ bill.created_at|date:"d M Y, H:i" }}</span>
+        </div>
+        <div class="small mb-3">
+            Table {{ bill.order.table.number }} &middot; Order #{{ bill.order.id }}
+        </div>
+
+        <table class="table table-sm">
+            <thead>
+                <tr>
+                    <th>Item</th>
+                    <th class="text-end">Qty</th>
+                    <th class="text-end">Amount</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for line in lines %}
+                    <tr>
+                        <td>{{ line.menu_item.name }}</td>
+                        <td class="text-end">{{ line.quantity }}</td>
+                        <td class="text-end">₹{{ line.line_total }}</td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+
+        <table class="table table-sm table-borderless mb-2">
+            <tr>
+                <td>Subtotal</td>
+                <td class="text-end">₹{{ bill.subtotal }}</td>
+            </tr>
+            <tr>
+                <td>Discount</td>
+                <td class="text-end">-₹{{ bill.discount }}</td>
+            </tr>
+            <tr>
+                <td>Tax ({{ tax_percent|floatformat:"-2" }}%)</td>
+                <td class="text-end">₹{{ bill.tax }}</td>
+            </tr>
+            <tr class="fw-bold border-top">
+                <td>Total</td>
+                <td class="text-end">₹{{ bill.total }}</td>
+            </tr>
+        </table>
+
+        <p class="small mb-0">Paid by {{ bill.get_payment_method_display }}</p>
+        <hr>
+        <p class="text-center small text-muted mb-0">Thank you for dining with us!</p>
+    </div>
+</div>
+{% endblock %}
