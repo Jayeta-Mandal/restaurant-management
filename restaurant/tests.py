@@ -29,7 +29,7 @@ class RestaurantAPITests(APITestCase):
         self.assertEqual(response.data['tax'], '9.00')
         self.assertEqual(response.data['total'], '189.00')
         self.order.refresh_from_db()
-        self.assertEqual(self.order.status, 'paid')
+        self.assertEqual(self.order.status, 'billed')
 
     def test_cannot_bill_twice(self):
         url = f'/api/orders/{self.order.id}/generate-bill/'
@@ -56,3 +56,13 @@ class RestaurantAPITests(APITestCase):
         self.client.force_authenticate(user=None)
         response = self.client.get('/api/orders/')
         self.assertIn(response.status_code, (401, 403))
+
+    def test_billed_order_can_be_cleared(self):
+        self.client.post(
+            f'/api/orders/{self.order.id}/generate-bill/',
+            {'discount_percent': 0})
+        self.client.login(username='waiter', password='pass123')
+        response = self.client.post(f'/orders/{self.order.id}/clear/')
+        self.assertEqual(response.status_code, 302)
+        self.order.refresh_from_db()
+        self.assertEqual(self.order.status, 'paid')

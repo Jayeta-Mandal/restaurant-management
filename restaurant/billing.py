@@ -32,6 +32,6 @@ def create_bill(order, discount_percent=0, payment_method='cash'):
         bill = Bill.objects.create(
             order=order, subtotal=subtotal, discount=discount,
             tax=tax, total=total, payment_method=payment_method)
-        order.status = 'paid'
+        order.status = 'billed'
         order.save()
     return bill

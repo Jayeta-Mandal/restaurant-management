@@ -32,8 +32,12 @@ class OrderSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = Order
-        fields = ['id', 'table', 'status', 'created_at', 'items']
+        fields = ['id', 'order_number', 'table', 'status', 'source',
+                  'created_at', 'items']
         read_only_fields = ['created_at']
+
+    def create(self, validated_data):
+        ...  # leave your existing create() method as it is
 
     def create(self, validated_data):
         items_data = validated_data.pop('items')
@@ -50,5 +54,6 @@ class OrderSerializer(serializers.ModelSerializer):
 class BillSerializer(serializers.ModelSerializer):
     class Meta:
         model = Bill
-        fields = '__all__'
-        read_only_fields = ['created_at']
+        fields = ['id', 'order', 'subtotal', 'discount', 'tax', 'total',
+                  'payment_method', 'created_at']
+        read_only_fields = fields

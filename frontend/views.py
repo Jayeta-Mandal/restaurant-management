@@ -129,7 +129,7 @@ def dashboard_view(request):
                     .order_by('-revenue'))
     ]
 
-    top_items = (OrderItem.objects.filter(order__status='paid')
+    top_items = (OrderItem.objects.filter(order__status__in=['billed', 'paid'])
                  .values('menu_item__name')
                  .annotate(qty=Sum('quantity'))
                  .order_by('-qty', 'menu_item__name')[:5])
@@ -144,3 +144,15 @@ def dashboard_view(request):
         'payment_rows': payment_rows,
         'top_items': top_items,
     })
+
+
+def clear_order_view(request, order_id):
+    order = get_object_or_404(Order, id=order_id)
+    if request.method == 'POST':
+        if order.status == 'billed':
+            order.status = 'paid'
+            order.save()
+            messages.success(request, f'{order.order_number} cleared. Table is free.')
+        else:
+            messages.error(request, 'Only a billed order can be cleared.')
+    return redirect('order_detail', order_id=order.id)

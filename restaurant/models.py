@@ -29,18 +29,29 @@ class Table(models.Model):
 
 class Order(models.Model):
     STATUS_CHOICES = [
-        ('open', 'Open'),
+        ('open', 'New'),
         ('served', 'Served'),
-        ('paid', 'Paid'),
+        ('billed', 'Billed'),
+        ('paid', 'Billed & Cleared'),
+    ]
+    SOURCE_CHOICES = [
+        ('counter', 'Counter'),
+        ('website', 'Website'),
+        ('delivery', 'Delivery'),
     ]
     table = models.ForeignKey(Table, on_delete=models.PROTECT)
     status = models.CharField(
         max_length=10, choices=STATUS_CHOICES, default='open')
+    source = models.CharField(
+        max_length=10, choices=SOURCE_CHOICES, default='counter')
     created_at = models.DateTimeField(auto_now_add=True)
 
-    def __str__(self):
-        return f"Order {self.id} - {self.table}"
+    @property
+    def order_number(self):
+        return f"ORD-{self.id:05d}"
 
+    def __str__(self):
+        return f"{self.order_number} - {self.table}"
 
 class OrderItem(models.Model):
     order = models.ForeignKey(

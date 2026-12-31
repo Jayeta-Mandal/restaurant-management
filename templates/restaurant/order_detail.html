@@ -5,12 +5,13 @@
 {% block content %}
 <div class="d-flex justify-content-between align-items-start mb-3">
     <div>
-        <h1 class="mb-0">Order #{{ order.id }}</h1>
+        <h1 class="mb-0">{{ order.order_number }}</h1>
         <p class="text-muted mb-0">
-            Table {{ order.table.number }} &middot; {{ order.created_at|date:"d M Y, H:i" }}
+            Table {{ order.table.number }} &middot; {{ order.get_source_display }}
+            &middot; {{ order.created_at|date:"d M Y, H:i" }}
         </p>
     </div>
-    <span class="badge {% if order.status == 'paid' %}bg-success{% else %}bg-danger{% endif %} fs-6">
+    <span class="badge fs-6 {% if order.status == 'paid' %}bg-success{% elif order.status == 'billed' %}bg-warning text-dark{% elif order.status == 'served' %}bg-info text-dark{% else %}bg-primary{% endif %}">
         {{ order.get_status_display }}
     </span>
 </div>
@@ -58,10 +59,16 @@
 
 {% if bill %}
     <p class="text-muted">
-        Paid by {{ bill.get_payment_method_display }}
-        on {{ bill.created_at|date:"d M Y, H:i" }}.
+        Payment method: {{ bill.get_payment_method_display }}
+        &middot; billed on {{ bill.created_at|date:"d M Y, H:i" }}.
     </p>
     <a href="{% url 'bill_print' order.id %}" class="btn btn-dark">Print bill</a>
+    {% if order.status == 'billed' %}
+        <form method="post" action="{% url 'clear_order' order.id %}" class="d-inline">
+            {% csrf_token %}
+            <button type="submit" class="btn btn-success">Mark paid &amp; clear table</button>
+        </form>
+    {% endif %}
 {% else %}
     <div class="card shadow-sm">
         <div class="card-body">
