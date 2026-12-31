@@ -79,6 +79,10 @@
                     <a class="nav-link {% if '/manage/tables/' in request.path %}active{% endif %}"
                        href="{% url 'manage_tables' %}"><i class="bi bi-table me-2"></i>Manage tables</a>
                 {% endif %}
+                {% if user.is_superuser %}
+                    <a class="nav-link {% if '/manage/staff/' in request.path %}active{% endif %}"
+                        href="{% url 'manage_staff' %}"><i class="bi bi-people me-2"></i>Team</a>
+                {% endif %}
             </nav>
         </div>
     </div>

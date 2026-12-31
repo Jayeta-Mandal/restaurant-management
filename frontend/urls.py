@@ -2,7 +2,7 @@ from django.urls import path
 from django.contrib.auth import views as auth_views
 from .views import (
     menu_view, table_list_view, new_order_view,
-    order_detail_view, bill_print_view, dashboard_view, clear_order_view, order_list_view, MenuManageView, CategoryCreateView, CategoryUpdateView, CategoryDeleteView, MenuItemCreateView, MenuItemUpdateView, MenuItemDeleteView, TableManageView, TableCreateView, TableUpdateView, TableDeleteView,
+    order_detail_view, bill_print_view, dashboard_view, clear_order_view, order_list_view, MenuManageView, CategoryCreateView, CategoryUpdateView, CategoryDeleteView, MenuItemCreateView, MenuItemUpdateView, MenuItemDeleteView, TableManageView, TableCreateView, TableUpdateView, TableDeleteView, StaffListView, StaffCreateView, StaffUpdateView, staff_toggle_view,
 )
 
 urlpatterns = [
@@ -27,4 +27,8 @@ urlpatterns = [
     path('manage/tables/add/', TableCreateView.as_view(), name='table_add'),
     path('manage/tables/<int:pk>/edit/', TableUpdateView.as_view(), name='table_edit'),
     path('manage/tables/<int:pk>/delete/', TableDeleteView.as_view(), name='table_delete'),
+    path('manage/staff/', StaffListView.as_view(), name='manage_staff'),
+    path('manage/staff/add/', StaffCreateView.as_view(), name='staff_add'),
+    path('manage/staff/<int:pk>/edit/', StaffUpdateView.as_view(), name='staff_edit'),
+    path('manage/staff/<int:pk>/toggle/', staff_toggle_view, name='staff_toggle'),
 ]

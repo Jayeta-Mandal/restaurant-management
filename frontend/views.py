@@ -1,10 +1,11 @@
+from django.contrib.auth.models import User
 from django.contrib.auth.mixins import LoginRequiredMixin, UserPassesTestMixin
 from django.contrib.auth.decorators import login_required
 from django.contrib.messages.views import SuccessMessageMixin
 from django.db.models import ProtectedError
 from django.urls import reverse_lazy
 from django.views.generic import ListView, CreateView, UpdateView, DeleteView
-from .forms import CategoryForm, MenuItemForm, TableForm
+from .forms import CategoryForm, MenuItemForm, TableForm, StaffCreateForm, StaffEditForm
 from django.core.exceptions import PermissionDenied
 from django.core.paginator import Paginator
 from django.db.models import Sum, Count, F, ExpressionWrapper, DecimalField
@@ -327,3 +328,56 @@ class TableDeleteView(SafeDeleteView):
     model = Table
     success_url = reverse_lazy('manage_tables')
     blocked_message = 'This table has past orders, so it cannot be deleted.'
+
+
+
+class SuperuserRequiredMixin(LoginRequiredMixin, UserPassesTestMixin):
+    def test_func(self):
+        return self.request.user.is_superuser
+
+
+class StaffFormMixin(SuperuserRequiredMixin, SuccessMessageMixin):
+    template_name = 'restaurant/form.html'
+    success_url = reverse_lazy('manage_staff')
+    title = ''
+    success_message = 'Saved.'
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context['title'] = self.title
+        context['back_url'] = self.success_url
+        return context
+
+
+class StaffListView(SuperuserRequiredMixin, ListView):
+    template_name = 'restaurant/manage_staff.html'
+    context_object_name = 'members'
+
+    def get_queryset(self):
+        return User.objects.order_by('-is_superuser', '-is_staff', 'username')
+
+
+class StaffCreateView(StaffFormMixin, CreateView):
+    model = User
+    form_class = StaffCreateForm
+    title = 'Add team member'
+    success_message = 'Account created.'
+
+
+class StaffUpdateView(StaffFormMixin, UpdateView):
+    form_class = StaffEditForm
+    title = 'Edit team member'
+    queryset = User.objects.filter(is_superuser=False)
+
+
+@login_required
+def staff_toggle_view(request, pk):
+    if not request.user.is_superuser:
+        raise PermissionDenied
+    member = get_object_or_404(User.objects.filter(is_superuser=False), pk=pk)
+    if request.method == 'POST':
+        member.is_active = not member.is_active
+        member.save(update_fields=['is_active'])
+        state = 'activated' if member.is_active else 'deactivated'
+        messages.success(request, f'{member.username} {state}.')
+    return redirect('manage_staff')

@@ -126,3 +126,44 @@ class ManageTests(TestCase):
         response = self.client.post(f'/manage/menu/items/{dish.id}/delete/')
         self.assertEqual(response.status_code, 302)
         self.assertTrue(MenuItem.objects.filter(id=dish.id).exists())
+
+
+class StaffManageTests(TestCase):
+    def setUp(self):
+        self.admin = User.objects.create_superuser('boss', password='pass12345')
+        self.manager = User.objects.create_user(
+            'mgr', password='pass12345', is_staff=True)
+        self.waiter = User.objects.create_user('wtr', password='pass12345')
+
+    def test_manager_cannot_open_staff_page(self):
+        self.client.login(username='mgr', password='pass12345')
+        self.assertEqual(self.client.get('/manage/staff/').status_code, 403)
+
+    def test_admin_can_add_waiter(self):
+        self.client.login(username='boss', password='pass12345')
+        response = self.client.post('/manage/staff/add/', {
+            'username': 'newwaiter', 'first_name': 'Ravi',
+            'password': 'Str0ngPass!42', 'role': 'waiter'})
+        self.assertEqual(response.status_code, 302)
+        user = User.objects.get(username='newwaiter')
+        self.assertFalse(user.is_staff)
+        self.assertTrue(user.check_password('Str0ngPass!42'))
+
+    def test_weak_password_is_rejected(self):
+        self.client.login(username='boss', password='pass12345')
+        response = self.client.post('/manage/staff/add/', {
+            'username': 'weak', 'password': '123', 'role': 'waiter'})
+        self.assertEqual(response.status_code, 200)
+        self.assertFalse(User.objects.filter(username='weak').exists())
+
+    def test_deactivated_user_cannot_log_in(self):
+        self.client.login(username='boss', password='pass12345')
+        self.client.post(f'/manage/staff/{self.waiter.id}/toggle/')
+        self.client.logout()
+        self.assertFalse(
+            self.client.login(username='wtr', password='pass12345'))
+
+    def test_admin_account_cannot_be_toggled(self):
+        self.client.login(username='boss', password='pass12345')
+        response = self.client.post(f'/manage/staff/{self.admin.id}/toggle/')
+        self.assertEqual(response.status_code, 404)
