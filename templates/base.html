@@ -67,6 +67,8 @@
                 {% endif %}
                 <a class="nav-link {% if page == 'table_list' or page == 'new_order' or page == 'order_detail' or page == 'bill_print' %}active{% endif %}"
                    href="{% url 'table_list' %}"><i class="bi bi-grid-3x3-gap me-2"></i>Tables</a>
+                <a class="nav-link {% if page == 'order_list' %}active{% endif %}"
+                   href="{% url 'order_list' %}"><i class="bi bi-receipt me-2"></i>Orders</a>
                 <a class="nav-link {% if page == 'menu' %}active{% endif %}"
                    href="{% url 'menu' %}"><i class="bi bi-cup-hot me-2"></i>Menu</a>
             </nav>

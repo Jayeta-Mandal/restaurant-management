@@ -1,5 +1,6 @@
 from django.core.exceptions import PermissionDenied
-from django.db.models import Sum, Count
+from django.core.paginator import Paginator
+from django.db.models import Sum, Count, F, ExpressionWrapper, DecimalField
 from django.utils import timezone
 from django.contrib import messages
 from django.db import transaction
@@ -7,6 +8,21 @@ from django.shortcuts import render, redirect, get_object_or_404
 from restaurant.models import Category, Table, MenuItem, Order, OrderItem, Bill
 from decimal import Decimal
 from restaurant.billing import create_bill, TAX_RATE
+
+LINE_TOTAL = ExpressionWrapper(
+    F('price') * F('quantity'),
+    output_field=DecimalField(max_digits=12, decimal_places=2))
+
+
+def attach_amounts(orders):
+    for order in orders:
+        if hasattr(order, 'bill'):
+            order.amount = order.bill.total
+        else:
+            order.amount = sum(
+                (i.price * i.quantity for i in order.items.all()),
+                Decimal('0.00'))
+    return orders
 
 def menu_view(request):
     categories = Category.objects.all()
@@ -129,10 +145,20 @@ def dashboard_view(request):
                     .order_by('-revenue'))
     ]
 
-    top_items = (OrderItem.objects.filter(order__status__in=['billed', 'paid'])
-                 .values('menu_item__name')
-                 .annotate(qty=Sum('quantity'))
-                 .order_by('-qty', 'menu_item__name')[:5])
+    sold = OrderItem.objects.filter(order__status__in=['billed', 'paid'])
+    total_sold = sold.aggregate(q=Sum('quantity'))['q'] or 0
+    top_items = list(
+        sold.values('menu_item__name')
+        .annotate(qty=Sum('quantity'), value=Sum(LINE_TOTAL))
+        .order_by('-qty', 'menu_item__name')[:5])
+    for row in top_items:
+        row['share'] = round(row['qty'] * 100 / total_sold, 1) if total_sold else 0
+        row['avg_price'] = (row['value'] / row['qty']).quantize(Decimal('0.01'))
+
+    latest_orders = attach_amounts(list(
+        Order.objects.select_related('table', 'bill')
+        .prefetch_related('items')
+        .order_by('-created_at')[:8]))
 
     return render(request, 'restaurant/dashboard.html', {
         'today': today,
@@ -140,9 +166,9 @@ def dashboard_view(request):
         'sales_today': summary['revenue'] or Decimal('0.00'),
         'total_orders': Order.objects.count(),
         'total_revenue': all_time['revenue'] or Decimal('0.00'),
-        'open_orders': Order.objects.exclude(status='paid').count(),
         'payment_rows': payment_rows,
         'top_items': top_items,
+        'latest_orders': latest_orders,
     })
 
 
@@ -156,3 +182,31 @@ def clear_order_view(request, order_id):
         else:
             messages.error(request, 'Only a billed order can be cleared.')
     return redirect('order_detail', order_id=order.id)
+
+
+def order_list_view(request):
+    orders = (Order.objects.select_related('table', 'bill')
+              .prefetch_related('items').order_by('-created_at'))
+
+    status_filter = request.GET.get('status', '')
+    source_filter = request.GET.get('source', '')
+    if status_filter in dict(Order.STATUS_CHOICES):
+        orders = orders.filter(status=status_filter)
+    if source_filter in dict(Order.SOURCE_CHOICES):
+        orders = orders.filter(source=source_filter)
+
+    page_obj = Paginator(orders, 15).get_page(request.GET.get('page'))
+    rows = attach_amounts(list(page_obj.object_list))
+
+    params = request.GET.copy()
+    params.pop('page', None)
+
+    return render(request, 'restaurant/orders.html', {
+        'orders': rows,
+        'page_obj': page_obj,
+        'status_filter': status_filter,
+        'source_filter': source_filter,
+        'status_choices': Order.STATUS_CHOICES,
+        'source_choices': Order.SOURCE_CHOICES,
+        'querystring': params.urlencode(),
+    })

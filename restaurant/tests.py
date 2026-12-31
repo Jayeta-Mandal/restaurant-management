@@ -1,3 +1,4 @@
+from django.test import TestCase
 from decimal import Decimal
 from django.contrib.auth.models import User
 from rest_framework.test import APITestCase
@@ -66,3 +67,22 @@ class RestaurantAPITests(APITestCase):
         self.assertEqual(response.status_code, 302)
         self.order.refresh_from_db()
         self.assertEqual(self.order.status, 'paid')
+
+
+class PageAccessTests(TestCase):
+    def setUp(self):
+        self.waiter = User.objects.create_user('waiter2', password='pass123')
+        self.manager = User.objects.create_user(
+            'manager', password='pass123', is_staff=True)
+
+    def test_dashboard_blocked_for_waiter(self):
+        self.client.login(username='waiter2', password='pass123')
+        self.assertEqual(self.client.get('/dashboard/').status_code, 403)
+
+    def test_dashboard_loads_for_manager(self):
+        self.client.login(username='manager', password='pass123')
+        self.assertEqual(self.client.get('/dashboard/').status_code, 200)
+
+    def test_orders_page_requires_login(self):
+        response = self.client.get('/orders/')
+        self.assertEqual(response.status_code, 302)
