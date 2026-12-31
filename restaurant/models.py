@@ -1,4 +1,6 @@
 from django.db import models
+from decimal import Decimal
+from django.core.validators import MinValueValidator
 
 
 class Category(models.Model):
@@ -12,7 +14,9 @@ class MenuItem(models.Model):
     category = models.ForeignKey(
         Category, on_delete=models.CASCADE, related_name='items')
     name = models.CharField(max_length=150)
-    price = models.DecimalField(max_digits=8, decimal_places=2)
+    price = models.DecimalField(
+        max_digits=8, decimal_places=2,
+        validators=[MinValueValidator(Decimal('0.01'))])
     is_available = models.BooleanField(default=True)
 
     def __str__(self):

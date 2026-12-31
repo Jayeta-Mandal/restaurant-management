@@ -86,3 +86,43 @@ class PageAccessTests(TestCase):
     def test_orders_page_requires_login(self):
         response = self.client.get('/orders/')
         self.assertEqual(response.status_code, 302)
+
+
+class ManageTests(TestCase):
+    def setUp(self):
+        self.waiter = User.objects.create_user('waiter3', password='pass123')
+        self.manager = User.objects.create_user(
+            'manager2', password='pass123', is_staff=True)
+        self.category = Category.objects.create(name='Mains')
+
+    def test_waiter_cannot_open_menu_management(self):
+        self.client.login(username='waiter3', password='pass123')
+        self.assertEqual(self.client.get('/manage/menu/').status_code, 403)
+
+    def test_manager_can_add_dish(self):
+        self.client.login(username='manager2', password='pass123')
+        response = self.client.post('/manage/menu/items/add/', {
+            'category': self.category.id, 'name': 'Pizza',
+            'price': '300.00', 'is_available': 'on'})
+        self.assertEqual(response.status_code, 302)
+        self.assertTrue(MenuItem.objects.filter(name='Pizza').exists())
+
+    def test_negative_price_is_rejected(self):
+        self.client.login(username='manager2', password='pass123')
+        response = self.client.post('/manage/menu/items/add/', {
+            'category': self.category.id, 'name': 'Bad',
+            'price': '-5', 'is_available': 'on'})
+        self.assertEqual(response.status_code, 200)
+        self.assertFalse(MenuItem.objects.filter(name='Bad').exists())
+
+    def test_dish_used_in_orders_cannot_be_deleted(self):
+        dish = MenuItem.objects.create(
+            category=self.category, name='Soup', price=Decimal('100.00'))
+        table = Table.objects.create(number=5)
+        order = Order.objects.create(table=table)
+        OrderItem.objects.create(
+            order=order, menu_item=dish, quantity=1, price=dish.price)
+        self.client.login(username='manager2', password='pass123')
+        response = self.client.post(f'/manage/menu/items/{dish.id}/delete/')
+        self.assertEqual(response.status_code, 302)
+        self.assertTrue(MenuItem.objects.filter(id=dish.id).exists())

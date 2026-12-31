@@ -1,3 +1,10 @@
+from django.contrib.auth.mixins import LoginRequiredMixin, UserPassesTestMixin
+from django.contrib.auth.decorators import login_required
+from django.contrib.messages.views import SuccessMessageMixin
+from django.db.models import ProtectedError
+from django.urls import reverse_lazy
+from django.views.generic import ListView, CreateView, UpdateView, DeleteView
+from .forms import CategoryForm, MenuItemForm, TableForm
 from django.core.exceptions import PermissionDenied
 from django.core.paginator import Paginator
 from django.db.models import Sum, Count, F, ExpressionWrapper, DecimalField
@@ -29,7 +36,7 @@ def menu_view(request):
     return render(request, 'restaurant/menu.html', {'categories': categories})
 
 
-
+@login_required
 def table_list_view(request):
     tables = list(Table.objects.order_by('number'))
     for table in tables:
@@ -37,7 +44,7 @@ def table_list_view(request):
     return render(request, 'restaurant/tables.html', {'tables': tables})
 
 
-
+@login_required
 def new_order_view(request, table_id):
     table = get_object_or_404(Table, id=table_id)
 
@@ -76,7 +83,7 @@ def new_order_view(request, table_id):
     return render(request, 'restaurant/new_order.html',
                   {'table': table, 'items': items})
 
-
+@login_required
 def order_detail_view(request, order_id):
     order = get_object_or_404(
         Order.objects.select_related('table'), id=order_id)
@@ -106,7 +113,7 @@ def order_detail_view(request, order_id):
         'payment_choices': Bill.PAYMENT_CHOICES,
     })
 
-
+@login_required
 def bill_print_view(request, order_id):
     bill = get_object_or_404(
         Bill.objects.select_related('order__table'), order_id=order_id)
@@ -121,7 +128,7 @@ def bill_print_view(request, order_id):
         'tax_percent': TAX_RATE * 100,
     })
 
-
+@login_required
 def dashboard_view(request):
     if not request.user.is_staff:
         raise PermissionDenied
@@ -171,7 +178,7 @@ def dashboard_view(request):
         'latest_orders': latest_orders,
     })
 
-
+@login_required
 def clear_order_view(request, order_id):
     order = get_object_or_404(Order, id=order_id)
     if request.method == 'POST':
@@ -183,7 +190,7 @@ def clear_order_view(request, order_id):
             messages.error(request, 'Only a billed order can be cleared.')
     return redirect('order_detail', order_id=order.id)
 
-
+@login_required
 def order_list_view(request):
     orders = (Order.objects.select_related('table', 'bill')
               .prefetch_related('items').order_by('-created_at'))
@@ -210,3 +217,113 @@ def order_list_view(request):
         'source_choices': Order.SOURCE_CHOICES,
         'querystring': params.urlencode(),
     })
+
+
+class StaffRequiredMixin(LoginRequiredMixin, UserPassesTestMixin):
+    def test_func(self):
+        return self.request.user.is_staff
+
+
+class FormPageMixin(StaffRequiredMixin, SuccessMessageMixin):
+    template_name = 'restaurant/form.html'
+    title = ''
+    success_message = 'Saved.'
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context['title'] = self.title
+        context['back_url'] = self.success_url
+        return context
+
+
+class SafeDeleteView(StaffRequiredMixin, DeleteView):
+    template_name = 'restaurant/confirm_delete.html'
+    blocked_message = 'This is used by existing orders and cannot be deleted.'
+
+    def form_valid(self, form):
+        try:
+            response = super().form_valid(form)
+        except ProtectedError:
+            messages.error(self.request, self.blocked_message)
+            return redirect(self.success_url)
+        messages.success(self.request, 'Deleted.')
+        return response
+
+
+class MenuManageView(StaffRequiredMixin, ListView):
+    template_name = 'restaurant/manage_menu.html'
+    context_object_name = 'categories'
+
+    def get_queryset(self):
+        return Category.objects.prefetch_related('items').order_by('name')
+
+
+class CategoryCreateView(FormPageMixin, CreateView):
+    model = Category
+    form_class = CategoryForm
+    title = 'Add category'
+    success_url = reverse_lazy('manage_menu')
+
+
+class CategoryUpdateView(FormPageMixin, UpdateView):
+    model = Category
+    form_class = CategoryForm
+    title = 'Rename category'
+    success_url = reverse_lazy('manage_menu')
+
+
+class CategoryDeleteView(SafeDeleteView):
+    model = Category
+    success_url = reverse_lazy('manage_menu')
+    extra_context = {'warning': 'All dishes in this category will be deleted too.'}
+    blocked_message = ('This category has dishes used in past orders. '
+                       'Mark those dishes unavailable instead.')
+
+
+class MenuItemCreateView(FormPageMixin, CreateView):
+    model = MenuItem
+    form_class = MenuItemForm
+    title = 'Add dish'
+    success_url = reverse_lazy('manage_menu')
+
+
+class MenuItemUpdateView(FormPageMixin, UpdateView):
+    model = MenuItem
+    form_class = MenuItemForm
+    title = 'Edit dish'
+    success_url = reverse_lazy('manage_menu')
+
+
+class MenuItemDeleteView(SafeDeleteView):
+    model = MenuItem
+    success_url = reverse_lazy('manage_menu')
+    blocked_message = ('This dish is used in past orders, so it cannot be '
+                       'deleted. Edit it and untick "Is available" instead.')
+
+
+class TableManageView(StaffRequiredMixin, ListView):
+    template_name = 'restaurant/manage_tables.html'
+    context_object_name = 'tables'
+
+    def get_queryset(self):
+        return Table.objects.order_by('number')
+
+
+class TableCreateView(FormPageMixin, CreateView):
+    model = Table
+    form_class = TableForm
+    title = 'Add table'
+    success_url = reverse_lazy('manage_tables')
+
+
+class TableUpdateView(FormPageMixin, UpdateView):
+    model = Table
+    form_class = TableForm
+    title = 'Edit table'
+    success_url = reverse_lazy('manage_tables')
+
+
+class TableDeleteView(SafeDeleteView):
+    model = Table
+    success_url = reverse_lazy('manage_tables')
+    blocked_message = 'This table has past orders, so it cannot be deleted.'

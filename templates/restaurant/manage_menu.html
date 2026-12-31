@@ -1,0 +1,52 @@
+{% extends 'base.html' %}
+
+{% block title %}Manage menu{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h1 class="h3 mb-0">Manage menu</h1>
+    <div>
+        <a href="{% url 'category_add' %}" class="btn btn-outline-dark btn-sm">Add category</a>
+        <a href="{% url 'item_add' %}" class="btn btn-dark btn-sm">Add dish</a>
+    </div>
+</div>
+
+{% for category in categories %}
+    <div class="card shadow-sm mb-3">
+        <div class="card-header bg-white d-flex justify-content-between align-items-center">
+            <span class="fw-semibold">{{ category.name }}</span>
+            <span>
+                <a href="{% url 'category_edit' category.pk %}" class="btn btn-sm btn-outline-secondary">Rename</a>
+                <a href="{% url 'category_delete' category.pk %}" class="btn btn-sm btn-outline-danger">Delete</a>
+            </span>
+        </div>
+        <div class="table-responsive">
+            <table class="table align-middle mb-0">
+                <tbody>
+                    {% for item in category.items.all %}
+                        <tr>
+                            <td>{{ item.name }}</td>
+                            <td class="text-end">₹{{ item.price }}</td>
+                            <td>
+                                {% if item.is_available %}
+                                    <span class="badge bg-success">Available</span>
+                                {% else %}
+                                    <span class="badge bg-secondary">Unavailable</span>
+                                {% endif %}
+                            </td>
+                            <td class="text-end">
+                                <a href="{% url 'item_edit' item.pk %}" class="btn btn-sm btn-outline-secondary">Edit</a>
+                                <a href="{% url 'item_delete' item.pk %}" class="btn btn-sm btn-outline-danger">Delete</a>
+                            </td>
+                        </tr>
+                    {% empty %}
+                        <tr><td class="text-muted">No dishes in this category.</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+{% empty %}
+    <p class="text-muted">No categories yet. Add a category first, then add dishes.</p>
+{% endfor %}
+{% endblock %}

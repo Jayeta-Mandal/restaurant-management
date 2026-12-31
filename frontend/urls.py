@@ -2,7 +2,7 @@ from django.urls import path
 from django.contrib.auth import views as auth_views
 from .views import (
     menu_view, table_list_view, new_order_view,
-    order_detail_view, bill_print_view, dashboard_view, clear_order_view, order_list_view,
+    order_detail_view, bill_print_view, dashboard_view, clear_order_view, order_list_view, MenuManageView, CategoryCreateView, CategoryUpdateView, CategoryDeleteView, MenuItemCreateView, MenuItemUpdateView, MenuItemDeleteView, TableManageView, TableCreateView, TableUpdateView, TableDeleteView,
 )
 
 urlpatterns = [
@@ -16,4 +16,15 @@ urlpatterns = [
     path('dashboard/', dashboard_view, name='dashboard'),
     path('login/', auth_views.LoginView.as_view(), name='login'),
     path('logout/', auth_views.LogoutView.as_view(), name='logout'),
+    path('manage/menu/', MenuManageView.as_view(), name='manage_menu'),
+    path('manage/menu/categories/add/', CategoryCreateView.as_view(), name='category_add'),
+    path('manage/menu/categories/<int:pk>/edit/', CategoryUpdateView.as_view(), name='category_edit'),
+    path('manage/menu/categories/<int:pk>/delete/', CategoryDeleteView.as_view(), name='category_delete'),
+    path('manage/menu/items/add/', MenuItemCreateView.as_view(), name='item_add'),
+    path('manage/menu/items/<int:pk>/edit/', MenuItemUpdateView.as_view(), name='item_edit'),
+    path('manage/menu/items/<int:pk>/delete/', MenuItemDeleteView.as_view(), name='item_delete'),
+    path('manage/tables/', TableManageView.as_view(), name='manage_tables'),
+    path('manage/tables/add/', TableCreateView.as_view(), name='table_add'),
+    path('manage/tables/<int:pk>/edit/', TableUpdateView.as_view(), name='table_edit'),
+    path('manage/tables/<int:pk>/delete/', TableDeleteView.as_view(), name='table_delete'),
 ]
