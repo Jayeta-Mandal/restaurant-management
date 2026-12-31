@@ -78,6 +78,8 @@
                        href="{% url 'manage_menu' %}"><i class="bi bi-pencil-square me-2"></i>Manage menu</a>
                     <a class="nav-link {% if '/manage/tables/' in request.path %}active{% endif %}"
                        href="{% url 'manage_tables' %}"><i class="bi bi-table me-2"></i>Manage tables</a>
+                    <a class="nav-link {% if page == 'sales_report' %}active{% endif %}"
+                       href="{% url 'sales_report' %}"><i class="bi bi-bar-chart-line me-2"></i>Sales report</a>
                 {% endif %}
                 {% if user.is_superuser %}
                     <a class="nav-link {% if '/manage/staff/' in request.path %}active{% endif %}"

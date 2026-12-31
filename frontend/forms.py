@@ -91,3 +91,22 @@ class StaffEditForm(BootstrapModelForm):
         if commit:
             user.save()
         return user
+
+
+class ReportFilterForm(forms.Form):
+    start = forms.DateField(label='From', widget=forms.DateInput(
+        format='%Y-%m-%d', attrs={'type': 'date', 'class': 'form-control'}))
+    end = forms.DateField(label='To', widget=forms.DateInput(
+        format='%Y-%m-%d', attrs={'type': 'date', 'class': 'form-control'}))
+
+    def clean(self):
+        cleaned = super().clean()
+        start, end = cleaned.get('start'), cleaned.get('end')
+        if start and end:
+            if end < start:
+                raise forms.ValidationError(
+                    'The end date must not be before the start date.')
+            if (end - start).days > 366:
+                raise forms.ValidationError(
+                    'Please choose a range of at most one year.')
+        return cleaned

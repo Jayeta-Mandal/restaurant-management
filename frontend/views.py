@@ -1,3 +1,9 @@
+import csv
+from datetime import timedelta
+from functools import wraps
+from urllib.parse import urlencode
+from django.db.models.functions import TruncDate
+from django.http import HttpResponse
 from django.contrib.auth.models import User
 from django.contrib.auth.mixins import LoginRequiredMixin, UserPassesTestMixin
 from django.contrib.auth.decorators import login_required
@@ -5,7 +11,7 @@ from django.contrib.messages.views import SuccessMessageMixin
 from django.db.models import ProtectedError
 from django.urls import reverse_lazy
 from django.views.generic import ListView, CreateView, UpdateView, DeleteView
-from .forms import CategoryForm, MenuItemForm, TableForm, StaffCreateForm, StaffEditForm
+from .forms import CategoryForm, MenuItemForm, TableForm, StaffCreateForm, StaffEditForm, ReportFilterForm
 from django.core.exceptions import PermissionDenied
 from django.core.paginator import Paginator
 from django.db.models import Sum, Count, F, ExpressionWrapper, DecimalField
@@ -381,3 +387,108 @@ def staff_toggle_view(request, pk):
         state = 'activated' if member.is_active else 'deactivated'
         messages.success(request, f'{member.username} {state}.')
     return redirect('manage_staff')
+
+
+def staff_required(view):
+    @wraps(view)
+    def wrapper(request, *args, **kwargs):
+        if not request.user.is_staff:
+            raise PermissionDenied
+        return view(request, *args, **kwargs)
+    return login_required(wrapper)
+
+
+def _report_range(request):
+    today = timezone.localdate()
+    default = {'start': today - timedelta(days=6), 'end': today}
+    form = ReportFilterForm(request.GET or default)
+    if form.is_valid():
+        start, end = form.cleaned_data['start'], form.cleaned_data['end']
+    else:
+        start, end = default['start'], default['end']
+    bills = Bill.objects.filter(
+        created_at__date__gte=start, created_at__date__lte=end)
+    return form, start, end, bills
+
+
+@staff_required
+def sales_report_view(request):
+    form, start, end, bills = _report_range(request)
+    today = timezone.localdate()
+    zero = Decimal('0.00')
+
+    raw = bills.aggregate(
+        n=Count('id'), sub=Sum('subtotal'), disc=Sum('discount'),
+        tax_sum=Sum('tax'), rev=Sum('total'))
+    totals = {
+        'count': raw['n'],
+        'subtotal': raw['sub'] or zero,
+        'discount': raw['disc'] or zero,
+        'tax': raw['tax_sum'] or zero,
+        'total': raw['rev'] or zero,
+    }
+    totals['average'] = (
+        (totals['total'] / totals['count']).quantize(Decimal('0.01'))
+        if totals['count'] else zero)
+
+    daily = (bills.annotate(day=TruncDate('created_at')).values('day')
+             .annotate(bill_count=Count('id'), revenue=Sum('total'))
+             .order_by('day'))
+
+    labels = dict(Bill.PAYMENT_CHOICES)
+    payment_rows = [
+        {
+            'label': labels.get(row['payment_method'], row['payment_method']),
+            'bill_count': row['bill_count'],
+            'revenue': row['revenue'],
+        }
+        for row in (bills.values('payment_method')
+                    .annotate(bill_count=Count('id'), revenue=Sum('total'))
+                    .order_by('-revenue'))
+    ]
+
+    top_items = list(
+        OrderItem.objects.filter(order__bill__in=bills)
+        .values('menu_item__name')
+        .annotate(qty=Sum('quantity'), value=Sum(LINE_TOTAL))
+        .order_by('-qty', 'menu_item__name')[:10])
+
+    presets = [
+        ('Today', urlencode({'start': today, 'end': today})),
+        ('Last 7 days', urlencode(
+            {'start': today - timedelta(days=6), 'end': today})),
+        ('Last 30 days', urlencode(
+            {'start': today - timedelta(days=29), 'end': today})),
+        ('This month', urlencode(
+            {'start': today.replace(day=1), 'end': today})),
+    ]
+
+    return render(request, 'restaurant/sales_report.html', {
+        'form': form, 'start': start, 'end': end,
+        'totals': totals, 'daily': daily,
+        'payment_rows': payment_rows, 'top_items': top_items,
+        'presets': presets,
+        'export_query': urlencode({'start': start, 'end': end}),
+    })
+
+
+@staff_required
+def sales_report_csv_view(request):
+    form, start, end, bills = _report_range(request)
+    if not form.is_valid():
+        messages.error(request, 'Please fix the date range first.')
+        return redirect('sales_report')
+
+    response = HttpResponse(content_type='text/csv')
+    response['Content-Disposition'] = (
+        f'attachment; filename="sales_{start}_to_{end}.csv"')
+    writer = csv.writer(response)
+    writer.writerow(['Bill ID', 'Order', 'Table', 'Date', 'Payment method',
+                     'Subtotal', 'Discount', 'Tax', 'Total'])
+    for bill in bills.select_related('order__table').order_by('created_at'):
+        writer.writerow([
+            bill.id, bill.order.order_number, bill.order.table.number,
+            timezone.localtime(bill.created_at).strftime('%Y-%m-%d %H:%M'),
+            bill.get_payment_method_display(),
+            bill.subtotal, bill.discount, bill.tax, bill.total])
+    return response

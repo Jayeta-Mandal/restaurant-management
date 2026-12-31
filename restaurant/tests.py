@@ -1,3 +1,5 @@
+from django.utils import timezone
+from .billing import create_bill
 from django.test import TestCase
 from decimal import Decimal
 from django.contrib.auth.models import User
@@ -167,3 +169,50 @@ class StaffManageTests(TestCase):
         self.client.login(username='boss', password='pass12345')
         response = self.client.post(f'/manage/staff/{self.admin.id}/toggle/')
         self.assertEqual(response.status_code, 404)
+
+
+class SalesReportTests(TestCase):
+    def setUp(self):
+        self.waiter = User.objects.create_user('rep_waiter', password='pass12345')
+        self.manager = User.objects.create_user(
+            'rep_mgr', password='pass12345', is_staff=True)
+        category = Category.objects.create(name='Soups')
+        dish = MenuItem.objects.create(
+            category=category, name='Tomato soup', price=Decimal('100.00'))
+        table = Table.objects.create(number=9)
+        order = Order.objects.create(table=table)
+        OrderItem.objects.create(
+            order=order, menu_item=dish, quantity=2, price=dish.price)
+        self.bill = create_bill(order, 10, 'cash')
+        today = timezone.localdate()
+        self.query = f'?start={today}&end={today}'
+
+    def test_waiter_cannot_open_report(self):
+        self.client.login(username='rep_waiter', password='pass12345')
+        self.assertEqual(self.client.get('/reports/sales/').status_code, 403)
+
+    def test_report_totals_are_correct(self):
+        self.client.login(username='rep_mgr', password='pass12345')
+        response = self.client.get('/reports/sales/' + self.query)
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.context['totals']['count'], 1)
+        self.assertEqual(response.context['totals']['total'], Decimal('189.00'))
+
+    def test_csv_export_contains_the_bill(self):
+        self.client.login(username='rep_mgr', password='pass12345')
+        response = self.client.get('/reports/sales/export/' + self.query)
+        self.assertTrue(response['Content-Type'].startswith('text/csv'))
+        text = response.content.decode()
+        self.assertIn(self.bill.order.order_number, text)
+        self.assertIn('189.00', text)
+
+    def test_end_before_start_shows_error(self):
+        self.client.login(username='rep_mgr', password='pass12345')
+        response = self.client.get('/reports/sales/?start=2026-12-10&end=2026-12-01')
+        self.assertContains(response, 'must not be before')
+
+    def test_csv_with_bad_range_redirects(self):
+        self.client.login(username='rep_mgr', password='pass12345')
+        response = self.client.get(
+            '/reports/sales/export/?start=2026-12-10&end=2026-12-01')
+        self.assertEqual(response.status_code, 302)
