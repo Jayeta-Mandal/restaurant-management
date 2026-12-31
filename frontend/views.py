@@ -115,6 +115,7 @@ def dashboard_view(request):
 
     summary = todays_bills.aggregate(
         revenue=Sum('total'), bill_count=Count('id'))
+    all_time = Bill.objects.aggregate(revenue=Sum('total'))
 
     labels = dict(Bill.PAYMENT_CHOICES)
     payment_rows = [
@@ -135,8 +136,10 @@ def dashboard_view(request):
 
     return render(request, 'restaurant/dashboard.html', {
         'today': today,
+        'orders_today': Order.objects.filter(created_at__date=today).count(),
         'sales_today': summary['revenue'] or Decimal('0.00'),
-        'bills_today': summary['bill_count'],
+        'total_orders': Order.objects.count(),
+        'total_revenue': all_time['revenue'] or Decimal('0.00'),
         'open_orders': Order.objects.exclude(status='paid').count(),
         'payment_rows': payment_rows,
         'top_items': top_items,
