@@ -5,8 +5,8 @@ from decimal import Decimal
 from django.contrib.auth.models import User
 from rest_framework.test import APITestCase
 from rest_framework import status
-from .models import Category, MenuItem, Table, Order, OrderItem
-
+from .models import Category, MenuItem, Table, Order, OrderItem, Bill
+from django.core.management import call_command
 
 class RestaurantAPITests(APITestCase):
     def setUp(self):
@@ -216,3 +216,16 @@ class SalesReportTests(TestCase):
         response = self.client.get(
             '/reports/sales/export/?start=2026-12-10&end=2026-12-01')
         self.assertEqual(response.status_code, 302)
+
+
+class SeedDemoTests(TestCase):
+    def test_seed_creates_data(self):
+        call_command('seed_demo', days=3)
+        self.assertTrue(MenuItem.objects.exists())
+        self.assertTrue(Bill.objects.exists())
+
+    def test_seed_does_not_run_twice(self):
+        call_command('seed_demo', days=2)
+        count = Bill.objects.count()
+        call_command('seed_demo', days=2)
+        self.assertEqual(Bill.objects.count(), count)
