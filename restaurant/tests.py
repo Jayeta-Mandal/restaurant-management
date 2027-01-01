@@ -229,3 +229,8 @@ class SeedDemoTests(TestCase):
         count = Bill.objects.count()
         call_command('seed_demo', days=2)
         self.assertEqual(Bill.objects.count(), count)
+
+
+
+
+        
