@@ -11,7 +11,7 @@ from django.contrib.messages.views import SuccessMessageMixin
 from django.db.models import ProtectedError
 from django.urls import reverse_lazy
 from django.views.generic import ListView, CreateView, UpdateView, DeleteView
-from .forms import CategoryForm, MenuItemForm, TableForm, StaffCreateForm, StaffEditForm, ReportFilterForm
+from .forms import CategoryForm, MenuItemForm, TableForm, StaffCreateForm, StaffEditForm, ReportFilterForm, StyledPasswordChangeForm
 from django.core.exceptions import PermissionDenied
 from django.core.paginator import Paginator
 from django.db.models import Sum, Count, F, ExpressionWrapper, DecimalField
@@ -22,6 +22,7 @@ from django.shortcuts import render, redirect, get_object_or_404
 from restaurant.models import Category, Table, MenuItem, Order, OrderItem, Bill
 from decimal import Decimal
 from restaurant.billing import create_bill, TAX_RATE
+from django.contrib.auth.views import PasswordChangeView
 
 LINE_TOTAL = ExpressionWrapper(
     F('price') * F('quantity'),
@@ -572,3 +573,10 @@ def add_items_view(request, order_id):
 
     return render(request, 'restaurant/add_items.html',
                   {'order': order, 'items': items})
+
+
+class ChangePasswordView(SuccessMessageMixin, PasswordChangeView):
+    form_class = StyledPasswordChangeForm
+    template_name = 'restaurant/change_password.html'
+    success_url = reverse_lazy('table_list')
+    success_message = 'Your password was changed.'

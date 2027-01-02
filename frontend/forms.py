@@ -1,5 +1,6 @@
 from django.contrib.auth.models import User
 from django.contrib.auth.password_validation import validate_password
+from django.contrib.auth.forms import PasswordChangeForm
 from django import forms
 from restaurant.models import Category, MenuItem, Table
 
@@ -110,3 +111,10 @@ class ReportFilterForm(forms.Form):
                 raise forms.ValidationError(
                     'Please choose a range of at most one year.')
         return cleaned
+
+
+class StyledPasswordChangeForm(PasswordChangeForm):
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        for field in self.fields.values():
+            field.widget.attrs['class'] = 'form-control'

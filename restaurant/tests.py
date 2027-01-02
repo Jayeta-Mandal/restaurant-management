@@ -325,4 +325,43 @@ class AddItemsTests(TestCase):
         self.assertEqual(self.order.items.get().quantity, 2)
 
 
+class ChangePasswordTests(TestCase):
+    def setUp(self):
+        self.user = User.objects.create_user('cp1', password='OldPass#2026')
+        self.client.login(username='cp1', password='OldPass#2026')
+        self.url = '/account/password/'
+
+    def test_requires_login(self):
+        self.client.logout()
+        self.assertEqual(self.client.get(self.url).status_code, 302)
+
+    def test_change_works_and_keeps_session(self):
+        response = self.client.post(self.url, {
+            'old_password': 'OldPass#2026',
+            'new_password1': 'Brand#New-Pass-77',
+            'new_password2': 'Brand#New-Pass-77'})
+        self.assertEqual(response.status_code, 302)
+        self.user.refresh_from_db()
+        self.assertTrue(self.user.check_password('Brand#New-Pass-77'))
+        self.assertEqual(self.client.get('/tables/').status_code, 200)
+
+    def test_wrong_old_password_is_rejected(self):
+        response = self.client.post(self.url, {
+            'old_password': 'not-my-password',
+            'new_password1': 'Brand#New-Pass-77',
+            'new_password2': 'Brand#New-Pass-77'})
+        self.assertEqual(response.status_code, 200)
+        self.user.refresh_from_db()
+        self.assertTrue(self.user.check_password('OldPass#2026'))
+
+    def test_weak_new_password_is_rejected(self):
+        response = self.client.post(self.url, {
+            'old_password': 'OldPass#2026',
+            'new_password1': '12345678',
+            'new_password2': '12345678'})
+        self.assertEqual(response.status_code, 200)
+        self.user.refresh_from_db()
+        self.assertTrue(self.user.check_password('OldPass#2026'))
+
+
         

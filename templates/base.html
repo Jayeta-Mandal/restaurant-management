@@ -85,6 +85,9 @@
                     <a class="nav-link {% if '/manage/staff/' in request.path %}active{% endif %}"
                         href="{% url 'manage_staff' %}"><i class="bi bi-people me-2"></i>Team</a>
                 {% endif %}
+                <hr class="my-2">
+                <a class="nav-link {% if page == 'change_password' %}active{% endif %}"
+                   href="{% url 'change_password' %}"><i class="bi bi-key me-2"></i>Change password</a>
             </nav>
         </div>
     </div>

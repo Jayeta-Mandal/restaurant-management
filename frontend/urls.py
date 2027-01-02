@@ -6,7 +6,7 @@ from .views import (
     MenuManageView, CategoryCreateView, CategoryUpdateView, CategoryDeleteView, MenuItemCreateView, 
     MenuItemUpdateView, MenuItemDeleteView, TableManageView, TableCreateView, TableUpdateView, TableDeleteView, 
     StaffListView, StaffCreateView, StaffUpdateView, staff_toggle_view, sales_report_view, sales_report_csv_view,
-    mark_served_view, cancel_order_view, add_items_view
+    mark_served_view, cancel_order_view, add_items_view, ChangePasswordView
 )
 
 urlpatterns = [
@@ -40,4 +40,5 @@ urlpatterns = [
     path('orders/<int:order_id>/serve/', mark_served_view, name='mark_served'),
     path('orders/<int:order_id>/cancel/', cancel_order_view, name='cancel_order'),
     path('orders/<int:order_id>/add-items/', add_items_view, name='add_items'),
+    path('account/password/', ChangePasswordView.as_view(), name='change_password'),
 ]
