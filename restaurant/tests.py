@@ -232,5 +232,56 @@ class SeedDemoTests(TestCase):
 
 
 
+class OrderStatusTests(TestCase):
+    def setUp(self):
+        self.staff = User.objects.create_user('st1', password='pass12345')
+        self.manager = User.objects.create_user(
+            'mg1', password='pass12345', is_staff=True)
+        category = Category.objects.create(name='Mains')
+        dish = MenuItem.objects.create(
+            category=category, name='Dal', price=Decimal('100.00'))
+        self.table = Table.objects.create(number=21)
+        self.order = Order.objects.create(table=self.table)
+        OrderItem.objects.create(
+            order=self.order, menu_item=dish, quantity=1, price=dish.price)
+
+    def status(self):
+        self.order.refresh_from_db()
+        return self.order.status
+
+    def test_mark_served(self):
+        self.client.login(username='st1', password='pass12345')
+        self.client.post(f'/orders/{self.order.id}/serve/')
+        self.assertEqual(self.status(), 'served')
+
+    def test_staff_can_cancel_new_order(self):
+        self.client.login(username='st1', password='pass12345')
+        self.client.post(f'/orders/{self.order.id}/cancel/')
+        self.assertEqual(self.status(), 'cancelled')
+
+    def test_staff_cannot_cancel_served_order(self):
+        Order.objects.filter(id=self.order.id).update(status='served')
+        self.client.login(username='st1', password='pass12345')
+        self.client.post(f'/orders/{self.order.id}/cancel/')
+        self.assertEqual(self.status(), 'served')
+
+    def test_manager_can_cancel_served_order(self):
+        Order.objects.filter(id=self.order.id).update(status='served')
+        self.client.login(username='mg1', password='pass12345')
+        self.client.post(f'/orders/{self.order.id}/cancel/')
+        self.assertEqual(self.status(), 'cancelled')
+
+    def test_cancelled_order_frees_the_table(self):
+        self.client.login(username='st1', password='pass12345')
+        self.client.post(f'/orders/{self.order.id}/cancel/')
+        response = self.client.get('/tables/')
+        self.assertIsNone(response.context['tables'][0].open_order)
+
+    def test_cancelled_order_cannot_be_billed(self):
+        Order.objects.filter(id=self.order.id).update(status='cancelled')
+        self.order.refresh_from_db()
+        with self.assertRaises(ValueError):
+            create_bill(self.order)
+
 
         

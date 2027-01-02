@@ -8,6 +8,8 @@ TAX_RATE = Decimal('0.05')
 def create_bill(order, discount_percent=0, payment_method='cash'):
     if hasattr(order, 'bill'):
         raise ValueError('Bill already generated')
+    if order.status not in ('open', 'served'):
+        raise ValueError('Only a new or served order can be billed')
     if not order.items.exists():
         raise ValueError('Order has no items')
 

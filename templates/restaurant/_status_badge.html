@@ -1,1 +1,1 @@
-<span class="badge {% if order.status == 'paid' %}bg-success{% elif order.status == 'billed' %}bg-warning text-dark{% elif order.status == 'served' %}bg-info text-dark{% else %}bg-primary{% endif %}">{{ order.get_status_display }}</span>
+<span class="badge {% if order.status == 'paid' %}bg-success{% elif order.status == 'billed' %}bg-warning text-dark{% elif order.status == 'served' %}bg-info text-dark{% elif order.status == 'cancelled' %}bg-secondary{% else %}bg-primary{% endif %}">{{ order.get_status_display }}</span>

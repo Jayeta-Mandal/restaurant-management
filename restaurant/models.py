@@ -37,7 +37,9 @@ class Order(models.Model):
         ('served', 'Served'),
         ('billed', 'Billed'),
         ('paid', 'Billed & Cleared'),
+        ('cancelled', 'Cancelled'),
     ]
+    ACTIVE_STATUSES = ('open', 'served', 'billed')
     SOURCE_CHOICES = [
         ('counter', 'Counter'),
         ('website', 'Website'),

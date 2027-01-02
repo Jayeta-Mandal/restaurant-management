@@ -47,7 +47,8 @@ def menu_view(request):
 def table_list_view(request):
     tables = list(Table.objects.order_by('number'))
     for table in tables:
-        table.open_order = table.order_set.exclude(status='paid').first()
+        table.open_order = table.order_set.filter(
+            status__in=Order.ACTIVE_STATUSES).first()
     return render(request, 'restaurant/tables.html', {'tables': tables})
 
 
@@ -55,7 +56,7 @@ def table_list_view(request):
 def new_order_view(request, table_id):
     table = get_object_or_404(Table, id=table_id)
 
-    if table.order_set.exclude(status='paid').exists():
+    if table.order_set.filter(status__in=Order.ACTIVE_STATUSES).exists():
         messages.error(request, f'Table {table.number} already has an open order.')
         return redirect('table_list')
 
@@ -118,6 +119,7 @@ def order_detail_view(request, order_id):
         'subtotal': subtotal,
         'bill': getattr(order, 'bill', None),
         'payment_choices': Bill.PAYMENT_CHOICES,
+        'can_cancel': order.status in cancellable_statuses(request.user),
     })
 
 @login_required
@@ -176,10 +178,10 @@ def dashboard_view(request):
 
     return render(request, 'restaurant/dashboard.html', {
         'today': today,
-        'orders_today': Order.objects.filter(created_at__date=today).count(),
+        'orders_today': Order.objects.filter(
+            created_at__date=today).exclude(status='cancelled').count(),
         'sales_today': summary['revenue'] or Decimal('0.00'),
-        'total_orders': Order.objects.count(),
-        'total_revenue': all_time['revenue'] or Decimal('0.00'),
+        'total_orders': Order.objects.exclude(status='cancelled').count(),        'total_revenue': all_time['revenue'] or Decimal('0.00'),
         'payment_rows': payment_rows,
         'top_items': top_items,
         'latest_orders': latest_orders,
@@ -492,3 +494,35 @@ def sales_report_csv_view(request):
             bill.get_payment_method_display(),
             bill.subtotal, bill.discount, bill.tax, bill.total])
     return response
+
+
+def cancellable_statuses(user):
+    return ['open', 'served'] if user.is_staff else ['open']
+
+
+@login_required
+def mark_served_view(request, order_id):
+    order = get_object_or_404(Order, id=order_id)
+    if request.method == 'POST':
+        changed = Order.objects.filter(
+            id=order.id, status='open').update(status='served')
+        if changed:
+            messages.success(request, f'{order.order_number} marked as served.')
+        else:
+            messages.error(request, 'Only a new order can be marked as served.')
+    return redirect('order_detail', order_id=order.id)
+
+
+@login_required
+def cancel_order_view(request, order_id):
+    order = get_object_or_404(Order, id=order_id)
+    if request.method == 'POST':
+        changed = Order.objects.filter(
+            id=order.id, status__in=cancellable_statuses(request.user)
+        ).update(status='cancelled')
+        if changed:
+            messages.success(
+                request, f'{order.order_number} cancelled. The table is free.')
+        else:
+            messages.error(request, 'You cannot cancel this order.')
+    return redirect('order_detail', order_id=order.id)

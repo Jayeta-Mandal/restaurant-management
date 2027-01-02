@@ -2,7 +2,11 @@ from django.urls import path
 from django.contrib.auth import views as auth_views
 from .views import (
     menu_view, table_list_view, new_order_view,
-    order_detail_view, bill_print_view, dashboard_view, clear_order_view, order_list_view, MenuManageView, CategoryCreateView, CategoryUpdateView, CategoryDeleteView, MenuItemCreateView, MenuItemUpdateView, MenuItemDeleteView, TableManageView, TableCreateView, TableUpdateView, TableDeleteView, StaffListView, StaffCreateView, StaffUpdateView, staff_toggle_view, sales_report_view, sales_report_csv_view
+    order_detail_view, bill_print_view, dashboard_view, clear_order_view, order_list_view, 
+    MenuManageView, CategoryCreateView, CategoryUpdateView, CategoryDeleteView, MenuItemCreateView, 
+    MenuItemUpdateView, MenuItemDeleteView, TableManageView, TableCreateView, TableUpdateView, TableDeleteView, 
+    StaffListView, StaffCreateView, StaffUpdateView, staff_toggle_view, sales_report_view, sales_report_csv_view,
+    mark_served_view, cancel_order_view
 )
 
 urlpatterns = [
@@ -33,4 +37,6 @@ urlpatterns = [
     path('manage/staff/<int:pk>/toggle/', staff_toggle_view, name='staff_toggle'),
     path('reports/sales/', sales_report_view, name='sales_report'),
     path('reports/sales/export/', sales_report_csv_view, name='sales_report_csv'),
+    path('orders/<int:order_id>/serve/', mark_served_view, name='mark_served'),
+    path('orders/<int:order_id>/cancel/', cancel_order_view, name='cancel_order'),
 ]

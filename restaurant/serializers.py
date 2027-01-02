@@ -34,7 +34,7 @@ class OrderSerializer(serializers.ModelSerializer):
         model = Order
         fields = ['id', 'order_number', 'table', 'status', 'source',
                   'created_at', 'items']
-        read_only_fields = ['created_at']
+        read_only_fields = ['created_at', 'status']
 
     def create(self, validated_data):
         ...  # leave your existing create() method as it is
