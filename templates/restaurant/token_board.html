@@ -1,0 +1,48 @@
+{% extends 'base.html' %}
+
+{% block title %}Token board{% endblock %}
+
+{% block head %}<meta http-equiv="refresh" content="20">{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <div>
+        <h1 class="h3 mb-0">Token board</h1>
+        <p class="text-muted mb-0">{{ today|date:"l, d M Y" }} &middot; refreshes every 20 seconds</p>
+    </div>
+    <span class="badge bg-secondary fs-6">{{ finished }} finished today</span>
+</div>
+
+<div class="row g-3">
+    <div class="col-md-6">
+        <div class="card shadow-sm h-100">
+            <div class="card-header bg-primary text-white fw-semibold">Preparing ({{ preparing|length }})</div>
+            <div class="card-body d-flex flex-wrap gap-2">
+                {% for order in preparing %}
+                    <a href="{% url 'order_detail' order.id %}" class="btn btn-outline-primary btn-lg text-start">
+                        <div class="fw-bold">{{ order.token_label }}</div>
+                        <div class="small">Table {{ order.table.number }}</div>
+                    </a>
+                {% empty %}
+                    <span class="text-muted">Nothing waiting.</span>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+    <div class="col-md-6">
+        <div class="card shadow-sm h-100">
+            <div class="card-header bg-info text-dark fw-semibold">Served, waiting for bill ({{ served|length }})</div>
+            <div class="card-body d-flex flex-wrap gap-2">
+                {% for order in served %}
+                    <a href="{% url 'order_detail' order.id %}" class="btn btn-outline-info btn-lg text-start">
+                        <div class="fw-bold">{{ order.token_label }}</div>
+                        <div class="small">Table {{ order.table.number }}</div>
+                    </a>
+                {% empty %}
+                    <span class="text-muted">None.</span>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

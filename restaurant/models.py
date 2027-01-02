@@ -1,4 +1,6 @@
-from django.db import models
+from django.db import models, IntegrityError, transaction
+from django.db.models import Max
+from django.utils import timezone
 from decimal import Decimal
 from django.core.validators import MinValueValidator
 
@@ -51,14 +53,41 @@ class Order(models.Model):
     source = models.CharField(
         max_length=10, choices=SOURCE_CHOICES, default='counter')
     created_at = models.DateTimeField(auto_now_add=True)
+    token_date = models.DateField(null=True, blank=True, editable=False)
+    token = models.PositiveIntegerField(null=True, blank=True, editable=False)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=['token_date', 'token'], name='unique_token_per_day'),
+        ]
+
+    def save(self, *args, **kwargs):
+        if self.pk is not None or self.token is not None:
+            return super().save(*args, **kwargs)
+        self.token_date = timezone.localdate()
+        for attempt in range(5):
+            last = (Order.objects.filter(token_date=self.token_date)
+                    .aggregate(m=Max('token'))['m'] or 0)
+            self.token = last + 1
+            try:
+                with transaction.atomic():
+                    return super().save(*args, **kwargs)
+            except IntegrityError:
+                if attempt == 4:
+                    raise
 
     @property
     def order_number(self):
         return f"ORD-{self.id:05d}"
 
+    @property
+    def token_label(self):
+        return f"T-{self.token:03d}" if self.token else "-"
+
     def __str__(self):
         return f"{self.order_number} - {self.table}"
-
+    
 class OrderItem(models.Model):
     order = models.ForeignKey(
         Order, on_delete=models.CASCADE, related_name='items')

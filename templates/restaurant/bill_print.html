@@ -18,8 +18,7 @@
             <span>{{ bill.created_at|date:"d M Y, H:i" }}</span>
         </div>
         <div class="small mb-3">
-            Table {{ bill.order.table.number }} &middot; Order #{{ bill.order.id }}
-        </div>
+            Token {{ bill.order.token_label }} &middot; Table {{ bill.order.table.number }} &middot; {{ bill.order.order_number }}        </div>
 
         <table class="table table-sm">
             <thead>

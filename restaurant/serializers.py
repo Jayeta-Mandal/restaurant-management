@@ -32,7 +32,7 @@ class OrderSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = Order
-        fields = ['id', 'order_number', 'table', 'status', 'source',
+        fields = ['id', 'order_number', 'token_label', 'table', 'status', 'source',
                   'created_at', 'items']
         read_only_fields = ['created_at', 'status']
 

@@ -7,6 +7,8 @@ from rest_framework.test import APITestCase
 from rest_framework import status
 from .models import Category, MenuItem, Table, Order, OrderItem, Bill
 from django.core.management import call_command
+from datetime import timedelta
+from django.db import IntegrityError, transaction
 
 class RestaurantAPITests(APITestCase):
     def setUp(self):
@@ -363,5 +365,43 @@ class ChangePasswordTests(TestCase):
         self.user.refresh_from_db()
         self.assertTrue(self.user.check_password('OldPass#2026'))
 
+
+
+class TokenTests(TestCase):
+    def setUp(self):
+        self.table = Table.objects.create(number=41)
+
+    def test_tokens_count_up_within_a_day(self):
+        a = Order.objects.create(table=self.table)
+        b = Order.objects.create(table=self.table)
+        self.assertEqual((a.token, b.token), (1, 2))
+
+    def test_token_label_format(self):
+        order = Order.objects.create(table=self.table)
+        self.assertEqual(order.token_label, 'T-001')
+
+    def test_tokens_restart_on_a_new_day(self):
+        yesterday = timezone.localdate() - timedelta(days=1)
+        Order.objects.create(table=self.table, token_date=yesterday, token=7)
+        fresh = Order.objects.create(table=self.table)
+        self.assertEqual(fresh.token, 1)
+
+    def test_same_token_twice_on_a_day_is_rejected(self):
+        first = Order.objects.create(table=self.table)
+        with self.assertRaises(IntegrityError):
+            with transaction.atomic():
+                Order.objects.create(
+                    table=self.table, token_date=first.token_date,
+                    token=first.token)
+
+    def test_token_board_requires_login(self):
+        self.assertEqual(self.client.get('/tokens/').status_code, 302)
+
+    def test_token_board_lists_todays_orders(self):
+        User.objects.create_user('tb1', password='pass12345')
+        self.client.login(username='tb1', password='pass12345')
+        order = Order.objects.create(table=self.table)
+        response = self.client.get('/tokens/')
+        self.assertContains(response, order.token_label)
 
         

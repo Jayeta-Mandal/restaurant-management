@@ -5,8 +5,7 @@
 {% block content %}
 <div class="d-flex justify-content-between align-items-start mb-3">
     <div>
-        <h1 class="mb-0">{{ order.order_number }}</h1>
-        <p class="text-muted mb-0">
+        <h1 class="mb-0">{{ order.order_number }} <span class="badge bg-dark fs-6 align-middle">{{ order.token_label }}</span></h1>        <p class="text-muted mb-0">
             Table {{ order.table.number }} &middot; {{ order.get_source_display }}
             &middot; {{ order.created_at|date:"d M Y, H:i" }}
         </p>

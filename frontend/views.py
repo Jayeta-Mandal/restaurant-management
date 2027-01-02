@@ -580,3 +580,17 @@ class ChangePasswordView(SuccessMessageMixin, PasswordChangeView):
     template_name = 'restaurant/change_password.html'
     success_url = reverse_lazy('table_list')
     success_message = 'Your password was changed.'
+
+
+@login_required
+def token_board_view(request):
+    today = timezone.localdate()
+    orders = list(Order.objects.filter(token_date=today)
+                  .exclude(status='cancelled')
+                  .select_related('table').order_by('token'))
+    return render(request, 'restaurant/token_board.html', {
+        'today': today,
+        'preparing': [o for o in orders if o.status == 'open'],
+        'served': [o for o in orders if o.status == 'served'],
+        'finished': sum(1 for o in orders if o.status in ('billed', 'paid')),
+    })

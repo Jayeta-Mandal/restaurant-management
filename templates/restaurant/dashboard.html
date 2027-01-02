@@ -76,8 +76,7 @@
                             <tr>
                                 <td>
                                     {{ order.order_number }}
-                                    <div class="small text-muted">Table {{ order.table.number }}</div>
-                                </td>
+                                    <div class="small text-muted">{{ order.token_label }} &middot; Table {{ order.table.number }}</div>                                </td>
                                 <td>{{ order.get_source_display }}</td>
                                 <td>{% include 'restaurant/_status_badge.html' %}</td>
                                 <td class="text-end">₹{{ order.amount }}</td>

@@ -4,6 +4,7 @@ from datetime import timedelta
 from django.core.management.base import BaseCommand
 from django.db import transaction
 from django.utils import timezone
+from django.db.models import Max
 
 from restaurant.billing import create_bill
 from restaurant.models import Bill, Category, MenuItem, Order, OrderItem, Table
@@ -60,20 +61,28 @@ class Command(BaseCommand):
 
         now = timezone.now()
         bills_made = 0
+        counters = {}
         for days_ago in range(options['days'], -1, -1):
             for _ in range(random.randint(4, 9)):
+                minutes = (random.randint(20, 180) if days_ago == 0
+                           else random.randint(30, 600))
+                when = now - timedelta(days=days_ago, minutes=minutes)
+                day = timezone.localtime(when).date()
+                if day not in counters:
+                    counters[day] = (Order.objects.filter(token_date=day)
+                                     .aggregate(m=Max('token'))['m'] or 0)
+                counters[day] += 1
+
                 order = Order.objects.create(
                     table=random.choice(tables),
                     source=random.choices(
-                        ['counter', 'website', 'delivery'], [6, 2, 2])[0])
+                        ['counter', 'website', 'delivery'], [6, 2, 2])[0],
+                    token_date=day, token=counters[day])
                 add_items(order, dishes)
                 bill = create_bill(
                     order,
                     random.choice([0, 0, 0, 5, 10]),
                     random.choices(['cash', 'card', 'upi'], [3, 3, 4])[0])
-                minutes = (random.randint(20, 180) if days_ago == 0
-                           else random.randint(30, 600))
-                when = now - timedelta(days=days_ago, minutes=minutes)
                 Order.objects.filter(pk=order.pk).update(
                     status='paid', created_at=when)
                 Bill.objects.filter(pk=bill.pk).update(created_at=when)

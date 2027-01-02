@@ -34,6 +34,7 @@
             <thead>
                 <tr>
                     <th>Order</th>
+                    <th>Token</th>
                     <th>Table</th>
                     <th>Source</th>
                     <th>Status</th>
@@ -46,6 +47,7 @@
                 {% for order in orders %}
                     <tr>
                         <td>{{ order.order_number }}</td>
+                        <td>{{ order.token_label }}</td>
                         <td>{{ order.table.number }}</td>
                         <td>{{ order.get_source_display }}</td>
                         <td>{% include 'restaurant/_status_badge.html' %}</td>
@@ -56,7 +58,7 @@
                         </td>
                     </tr>
                 {% empty %}
-                    <tr><td colspan="7" class="text-muted">No orders match.</td></tr>
+                    <tr><td colspan="8" class="text-muted">No orders match.</td></tr>
                 {% endfor %}
             </tbody>
         </table>
