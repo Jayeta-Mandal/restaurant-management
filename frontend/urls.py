@@ -6,10 +6,11 @@ from .views import (
     MenuManageView, CategoryCreateView, CategoryUpdateView, CategoryDeleteView, MenuItemCreateView, 
     MenuItemUpdateView, MenuItemDeleteView, TableManageView, TableCreateView, TableUpdateView, TableDeleteView, 
     StaffListView, StaffCreateView, StaffUpdateView, staff_toggle_view, sales_report_view, sales_report_csv_view,
-    mark_served_view, cancel_order_view, add_items_view, ChangePasswordView, token_board_view
+    mark_served_view, cancel_order_view, add_items_view, ChangePasswordView, token_board_view, home_view
 )
 
 urlpatterns = [
+    path('', home_view, name='home'),
     path('menu/', menu_view, name='menu'),
     path('tables/', table_list_view, name='table_list'),
     path('tables/<int:table_id>/new-order/', new_order_view, name='new_order'),

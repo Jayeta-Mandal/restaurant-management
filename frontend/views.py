@@ -594,3 +594,32 @@ def token_board_view(request):
         'served': [o for o in orders if o.status == 'served'],
         'finished': sum(1 for o in orders if o.status in ('billed', 'paid')),
     })
+
+
+def home_view(request):
+    today = timezone.localdate()
+    context = {'today': today}
+
+    if request.user.is_authenticated:
+        context['open_orders'] = Order.objects.filter(
+            status__in=Order.ACTIVE_STATUSES).count()
+        context['free_tables'] = Table.objects.exclude(
+            order__status__in=Order.ACTIVE_STATUSES).count()
+        context['preparing'] = Order.objects.filter(
+            token_date=today, status='open').count()
+        if request.user.is_staff:
+            context['sales_today'] = (
+                Bill.objects.filter(created_at__date=today)
+                .aggregate(s=Sum('total'))['s'] or Decimal('0.00'))
+    else:
+        categories = list(Category.objects
+                          .filter(items__is_available=True)
+                          .distinct().order_by('name'))
+        featured = []
+        for category in categories:
+            featured.extend(
+                category.items.filter(is_available=True).order_by('name')[:2])
+        context['categories'] = categories
+        context['featured'] = featured[:6]
+
+    return render(request, 'restaurant/home.html', context)

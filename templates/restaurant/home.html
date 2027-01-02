@@ -1,0 +1,199 @@
+{% extends 'base.html' %}
+
+{% block title %}Home{% endblock %}
+
+{% block content %}
+{% if user.is_authenticated %}
+
+<div class="d-flex justify-content-between align-items-start flex-wrap gap-2 mb-4">
+    <div>
+        <h1 class="h3 mb-1">Welcome back, {{ user.first_name|default:user.username }}</h1>
+        <p class="text-muted mb-0">
+            {{ today|date:"l, d M Y" }} &middot;
+            <span class="badge bg-dark">{% if user.is_superuser %}Admin{% elif user.is_staff %}Manager{% else %}Staff{% endif %}</span>
+        </p>
+    </div>
+    <a href="{% url 'table_list' %}" class="btn btn-warning">New order</a>
+</div>
+
+<div class="row g-3 mb-4">
+    <div class="col-6 col-lg-3">
+        <a href="{% url 'table_list' %}" class="text-decoration-none text-reset">
+            <div class="card shadow-sm tile h-100"><div class="card-body">
+                <div class="text-muted small">Free tables</div>
+                <div class="fs-3 fw-bold">{{ free_tables }}</div>
+            </div></div>
+        </a>
+    </div>
+    <div class="col-6 col-lg-3">
+        <a href="{% url 'order_list' %}" class="text-decoration-none text-reset">
+            <div class="card shadow-sm tile h-100"><div class="card-body">
+                <div class="text-muted small">Open orders</div>
+                <div class="fs-3 fw-bold">{{ open_orders }}</div>
+            </div></div>
+        </a>
+    </div>
+    <div class="col-6 col-lg-3">
+        <a href="{% url 'token_board' %}" class="text-decoration-none text-reset">
+            <div class="card shadow-sm tile h-100"><div class="card-body">
+                <div class="text-muted small">Preparing now</div>
+                <div class="fs-3 fw-bold">{{ preparing }}</div>
+            </div></div>
+        </a>
+    </div>
+    {% if user.is_staff %}
+    <div class="col-6 col-lg-3">
+        <a href="{% url 'sales_report' %}" class="text-decoration-none text-reset">
+            <div class="card shadow-sm tile h-100"><div class="card-body">
+                <div class="text-muted small">Today's revenue</div>
+                <div class="fs-3 fw-bold">₹{{ sales_today }}</div>
+            </div></div>
+        </a>
+    </div>
+    {% endif %}
+</div>
+
+<h2 class="h5 mb-3">Quick actions</h2>
+<div class="row g-3">
+    <div class="col-6 col-md-4 col-lg-3">
+        <a href="{% url 'table_list' %}" class="card tile shadow-sm h-100 text-decoration-none text-reset">
+            <div class="card-body text-center py-4">
+                <i class="bi bi-plus-circle fs-2 d-block mb-2"></i>
+                <div class="fw-semibold">Take an order</div>
+            </div>
+        </a>
+    </div>
+    <div class="col-6 col-md-4 col-lg-3">
+        <a href="{% url 'table_list' %}" class="card tile shadow-sm h-100 text-decoration-none text-reset">
+            <div class="card-body text-center py-4">
+                <i class="bi bi-grid-3x3-gap fs-2 d-block mb-2"></i>
+                <div class="fw-semibold">Tables</div>
+            </div>
+        </a>
+    </div>
+    <div class="col-6 col-md-4 col-lg-3">
+        <a href="{% url 'order_list' %}" class="card tile shadow-sm h-100 text-decoration-none text-reset">
+            <div class="card-body text-center py-4">
+                <i class="bi bi-receipt fs-2 d-block mb-2"></i>
+                <div class="fw-semibold">Orders</div>
+            </div>
+        </a>
+    </div>
+    <div class="col-6 col-md-4 col-lg-3">
+        <a href="{% url 'token_board' %}" class="card tile shadow-sm h-100 text-decoration-none text-reset">
+            <div class="card-body text-center py-4">
+                <i class="bi bi-hash fs-2 d-block mb-2"></i>
+                <div class="fw-semibold">Token board</div>
+            </div>
+        </a>
+    </div>
+    <div class="col-6 col-md-4 col-lg-3">
+        <a href="{% url 'menu' %}" class="card tile shadow-sm h-100 text-decoration-none text-reset">
+            <div class="card-body text-center py-4">
+                <i class="bi bi-cup-hot fs-2 d-block mb-2"></i>
+                <div class="fw-semibold">Menu</div>
+            </div>
+        </a>
+    </div>
+
+    {% if user.is_staff %}
+    <div class="col-6 col-md-4 col-lg-3">
+        <a href="{% url 'dashboard' %}" class="card tile shadow-sm h-100 text-decoration-none text-reset">
+            <div class="card-body text-center py-4">
+                <i class="bi bi-speedometer2 fs-2 d-block mb-2"></i>
+                <div class="fw-semibold">Dashboard</div>
+            </div>
+        </a>
+    </div>
+    <div class="col-6 col-md-4 col-lg-3">
+        <a href="{% url 'sales_report' %}" class="card tile shadow-sm h-100 text-decoration-none text-reset">
+            <div class="card-body text-center py-4">
+                <i class="bi bi-bar-chart-line fs-2 d-block mb-2"></i>
+                <div class="fw-semibold">Sales report</div>
+            </div>
+        </a>
+    </div>
+    <div class="col-6 col-md-4 col-lg-3">
+        <a href="{% url 'manage_menu' %}" class="card tile shadow-sm h-100 text-decoration-none text-reset">
+            <div class="card-body text-center py-4">
+                <i class="bi bi-pencil-square fs-2 d-block mb-2"></i>
+                <div class="fw-semibold">Manage menu</div>
+            </div>
+        </a>
+    </div>
+    <div class="col-6 col-md-4 col-lg-3">
+        <a href="{% url 'manage_tables' %}" class="card tile shadow-sm h-100 text-decoration-none text-reset">
+            <div class="card-body text-center py-4">
+                <i class="bi bi-table fs-2 d-block mb-2"></i>
+                <div class="fw-semibold">Manage tables</div>
+            </div>
+        </a>
+    </div>
+    {% endif %}
+
+    {% if user.is_superuser %}
+    <div class="col-6 col-md-4 col-lg-3">
+        <a href="{% url 'manage_staff' %}" class="card tile shadow-sm h-100 text-decoration-none text-reset">
+            <div class="card-body text-center py-4">
+                <i class="bi bi-people fs-2 d-block mb-2"></i>
+                <div class="fw-semibold">Team</div>
+            </div>
+        </a>
+    </div>
+    {% endif %}
+
+    <div class="col-6 col-md-4 col-lg-3">
+        <a href="{% url 'change_password' %}" class="card tile shadow-sm h-100 text-decoration-none text-reset">
+            <div class="card-body text-center py-4">
+                <i class="bi bi-key fs-2 d-block mb-2"></i>
+                <div class="fw-semibold">Change password</div>
+            </div>
+        </a>
+    </div>
+</div>
+
+{% else %}
+
+<div class="rounded-3 p-4 p-md-5 text-white mb-4"
+     style="background: linear-gradient(135deg, #0a2540, #1d4e89);">
+    <h1 class="display-5 fw-bold">{{ RESTAURANT_NAME|default:"My Restaurant" }}</h1>
+    <p class="lead mb-4">Fresh food, made to order. Have a look at our menu.</p>
+    <a href="{% url 'menu' %}" class="btn btn-warning btn-lg me-2 mb-2">View full menu</a>
+    <a href="{% url 'login' %}" class="btn btn-outline-light btn-lg mb-2">Staff login</a>
+</div>
+
+{% if categories %}
+    <div class="mb-3">
+        {% for category in categories %}
+            <span class="badge text-bg-light border me-1">{{ category.name }}</span>
+        {% endfor %}
+    </div>
+{% endif %}
+
+<h2 class="h4 mb-3">From our menu</h2>
+<div class="row g-3 mb-4">
+    {% for item in featured %}
+        <div class="col-sm-6 col-lg-4">
+            <div class="card shadow-sm h-100">
+                <div class="card-body">
+                    <div class="text-muted small">{{ item.category.name }}</div>
+                    <h5 class="card-title">{{ item.name }}</h5>
+                    <div class="fw-bold">₹{{ item.price }}</div>
+                </div>
+            </div>
+        </div>
+    {% empty %}
+        <p class="text-muted">Our menu is coming soon.</p>
+    {% endfor %}
+</div>
+
+<div class="card shadow-sm mb-4">
+    <div class="card-body">
+        <h2 class="h5">Visit us</h2>
+        <p class="mb-1"><i class="bi bi-clock me-2"></i>Open daily, 11:00 AM to 11:00 PM</p>
+        <p class="mb-0"><i class="bi bi-geo-alt me-2"></i>Your street, your city</p>
+    </div>
+</div>
+
+{% endif %}
+{% endblock %}

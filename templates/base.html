@@ -19,6 +19,8 @@
             display: flex; align-items: center; justify-content: center;
             font-size: 1.6rem; flex-shrink: 0;
         }
+        .tile { transition: box-shadow .15s, transform .15s; }
+        .tile:hover { box-shadow: 0 .5rem 1rem rgba(0,0,0,.12) !important; transform: translateY(-2px); }
     </style>
         {% block head %}{% endblock %}
 </head>
@@ -33,7 +35,7 @@
                     <i class="bi bi-list"></i>
                 </button>
             {% endif %}
-            <a class="navbar-brand" href="{% url 'menu' %}">{{ RESTAURANT_NAME|default:"My Restaurant" }}</a>
+            <a class="navbar-brand" href="{% url 'home' %}">{{ RESTAURANT_NAME|default:"My Restaurant" }}</a>
         </div>
         <div class="d-flex align-items-center gap-2">
             {% if user.is_authenticated %}
@@ -63,6 +65,8 @@
         <div class="offcanvas-body p-2">
             <nav class="nav flex-column w-100">
                 {% if user.is_staff %}
+                    <a class="nav-link {% if page == 'home' %}active{% endif %}"
+                       href="{% url 'home' %}"><i class="bi bi-house me-2"></i>Home</a>
                     <a class="nav-link {% if page == 'dashboard' %}active{% endif %}"
                        href="{% url 'dashboard' %}"><i class="bi bi-speedometer2 me-2"></i>Dashboard</a>
                 {% endif %}

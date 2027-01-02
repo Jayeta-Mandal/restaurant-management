@@ -404,4 +404,39 @@ class TokenTests(TestCase):
         response = self.client.get('/tokens/')
         self.assertContains(response, order.token_label)
 
+
+
+class HomePageTests(TestCase):
+    def setUp(self):
+        self.waiter = User.objects.create_user('hp_w', password='pass12345')
+        self.manager = User.objects.create_user(
+            'hp_m', password='pass12345', is_staff=True)
+
+    def test_home_is_public(self):
+        response = self.client.get('/')
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, 'Staff login')
+
+    def test_home_shows_menu_highlights(self):
+        category = Category.objects.create(name='Chef specials')
+        MenuItem.objects.create(
+            category=category, name='Dum Aloo', price=Decimal('180.00'))
+        response = self.client.get('/')
+        self.assertContains(response, 'Dum Aloo')
+
+    def test_staff_hub_hides_manager_links(self):
+        self.client.login(username='hp_w', password='pass12345')
+        response = self.client.get('/')
+        self.assertContains(response, 'Take an order')
+        self.assertNotContains(response, 'Sales report')
+
+    def test_manager_hub_shows_manager_links(self):
+        self.client.login(username='hp_m', password='pass12345')
+        response = self.client.get('/')
+        self.assertContains(response, 'Sales report')
+
+    def test_login_lands_on_home(self):
+        response = self.client.post(
+            '/login/', {'username': 'hp_w', 'password': 'pass12345'})
+        self.assertRedirects(response, '/')
         

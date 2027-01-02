@@ -158,6 +158,6 @@ if config('USE_HTTPS', default=False, cast=bool):
     SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
 
 LOGIN_URL = 'login'
-LOGIN_REDIRECT_URL = 'table_list'
-LOGOUT_REDIRECT_URL = 'menu'
+LOGIN_REDIRECT_URL = 'home'
+LOGOUT_REDIRECT_URL = 'home'
 RESTAURANT_NAME = 'Spice Garden'
