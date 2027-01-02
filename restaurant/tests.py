@@ -284,4 +284,45 @@ class OrderStatusTests(TestCase):
             create_bill(self.order)
 
 
+class AddItemsTests(TestCase):
+    def setUp(self):
+        User.objects.create_user('ai1', password='pass12345')
+        category = Category.objects.create(name='Snacks')
+        self.dish = MenuItem.objects.create(
+            category=category, name='Samosa', price=Decimal('30.00'))
+        self.other = MenuItem.objects.create(
+            category=category, name='Chai', price=Decimal('20.00'))
+        table = Table.objects.create(number=31)
+        self.order = Order.objects.create(table=table)
+        OrderItem.objects.create(
+            order=self.order, menu_item=self.dish, quantity=2,
+            price=self.dish.price)
+        self.url = f'/orders/{self.order.id}/add-items/'
+        self.client.login(username='ai1', password='pass12345')
+
+    def test_same_dish_increases_quantity(self):
+        self.client.post(self.url, {f'qty_{self.dish.id}': '3'})
+        self.assertEqual(self.order.items.count(), 1)
+        self.assertEqual(self.order.items.get().quantity, 5)
+
+    def test_new_dish_creates_a_line(self):
+        self.client.post(self.url, {f'qty_{self.other.id}': '1'})
+        self.assertEqual(self.order.items.count(), 2)
+
+    def test_price_change_creates_separate_line(self):
+        MenuItem.objects.filter(id=self.dish.id).update(price=Decimal('35.00'))
+        self.client.post(self.url, {f'qty_{self.dish.id}': '1'})
+        prices = sorted(self.order.items.values_list('price', flat=True))
+        self.assertEqual(prices, [Decimal('30.00'), Decimal('35.00')])
+
+    def test_cannot_add_after_billing(self):
+        create_bill(self.order)
+        self.client.post(self.url, {f'qty_{self.other.id}': '1'})
+        self.assertEqual(self.order.items.count(), 1)
+
+    def test_empty_submit_adds_nothing(self):
+        self.client.post(self.url, {})
+        self.assertEqual(self.order.items.get().quantity, 2)
+
+
         

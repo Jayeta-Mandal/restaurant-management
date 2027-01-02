@@ -65,15 +65,7 @@ def new_order_view(request, table_id):
              .order_by('category__name', 'name'))
 
     if request.method == 'POST':
-        lines = []
-        for item in items:
-            try:
-                qty = int(request.POST.get(f'qty_{item.id}', '0'))
-            except ValueError:
-                qty = 0
-            qty = max(0, min(qty, 50))
-            if qty > 0:
-                lines.append((item, qty))
+        lines = read_quantities(request.POST, items)
 
         if not lines:
             messages.error(request, 'Select at least one item.')
@@ -526,3 +518,57 @@ def cancel_order_view(request, order_id):
         else:
             messages.error(request, 'You cannot cancel this order.')
     return redirect('order_detail', order_id=order.id)
+
+
+def read_quantities(post, items):
+    lines = []
+    for item in items:
+        try:
+            qty = int(post.get(f'qty_{item.id}', '0'))
+        except ValueError:
+            qty = 0
+        qty = max(0, min(qty, 50))
+        if qty > 0:
+            lines.append((item, qty))
+    return lines
+
+
+@login_required
+def add_items_view(request, order_id):
+    order = get_object_or_404(
+        Order.objects.select_related('table'), id=order_id)
+    if order.status not in ('open', 'served'):
+        messages.error(
+            request, 'Items can only be added before the bill is generated.')
+        return redirect('order_detail', order_id=order.id)
+
+    items = (MenuItem.objects.filter(is_available=True)
+             .select_related('category')
+             .order_by('category__name', 'name'))
+
+    if request.method == 'POST':
+        lines = read_quantities(request.POST, items)
+        if not lines:
+            messages.error(request, 'Select at least one item.')
+        else:
+            with transaction.atomic():
+                locked = Order.objects.select_for_update().get(pk=order.pk)
+                if locked.status not in ('open', 'served'):
+                    messages.error(
+                        request, 'This order was just billed or cancelled.')
+                    return redirect('order_detail', order_id=order.id)
+                for item, qty in lines:
+                    existing = locked.items.filter(
+                        menu_item=item, price=item.price).first()
+                    if existing:
+                        OrderItem.objects.filter(pk=existing.pk).update(
+                            quantity=F('quantity') + qty)
+                    else:
+                        OrderItem.objects.create(
+                            order=locked, menu_item=item,
+                            quantity=qty, price=item.price)
+            messages.success(request, f'Items added to {order.order_number}.')
+            return redirect('order_detail', order_id=order.id)
+
+    return render(request, 'restaurant/add_items.html',
+                  {'order': order, 'items': items})

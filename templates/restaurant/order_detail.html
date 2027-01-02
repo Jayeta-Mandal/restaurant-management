@@ -41,6 +41,7 @@
         </tr>
         {% if order.status == 'open' or order.status == 'served' %}
 <div class="mb-3 d-flex gap-2 flex-wrap">
+        <a href="{% url 'add_items' order.id %}" class="btn btn-dark">Add items</a>
     {% if order.status == 'open' %}
         <form method="post" action="{% url 'mark_served' order.id %}">
             {% csrf_token %}

@@ -1,0 +1,16 @@
+{% extends 'base.html' %}
+
+{% block title %}Add items{% endblock %}
+
+{% block content %}
+<h1 class="mb-1">Add items</h1>
+<p class="text-muted">{{ order.order_number }} &middot; Table {{ order.table.number }}</p>
+
+<form method="post">
+    {% csrf_token %}
+    {% include 'restaurant/_dish_picker.html' %}
+
+    <button type="submit" class="btn btn-dark">Add to order</button>
+    <a href="{% url 'order_detail' order.id %}" class="btn btn-outline-secondary">Cancel</a>
+</form>
+{% endblock %}
